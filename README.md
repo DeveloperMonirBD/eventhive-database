@@ -5,38 +5,30 @@
 
 ## Project Overview
 
-EventHive is a relational database project for an event management platform. It is designed to organize users, manage events, and maintain ticket booking records.
+EventHive is a relational database design project for an event management platform. It is designed to organize users, manage events, and maintain ticket booking records.
 
-The database supports essential event management operations, including tracking booking history, identifying events without bookings, finding upcoming events with available seats, and calculating ticket sales and revenue.
+The database demonstrates essential database concepts, including relational schema design, primary keys, foreign keys, data integrity constraints, table relationships, and SQL queries.
 
-This project demonstrates relational database design, data integrity, table relationships, and practical SQL querying techniques using PostgreSQL.
+It supports booking history tracking, identifying events without bookings, checking upcoming events with available seats, and calculating confirmed ticket sales and revenue.
 
----
+## Important Links
 
-## Design Considerations
-
-- The database consists of three related tables: `users`, `events`, and `bookings`.
-- Users can have either an `organizer` or `attendee` role. The default role is `attendee`.
-- An organizer can create multiple events, while each event belongs to exactly one organizer.
-- Both organizers and attendees can book events, but an organizer cannot book their own event.
-- A user can book the same event more than once. Therefore, duplicate user-event combinations are allowed in the `bookings` table.
-- Each booking preserves the ticket price at the time of booking. Later changes to an event's price do not affect existing booking records.
-- Event capacity is maintained through `total_seats` and `available_seats`. Available seats must remain between zero and the total capacity.
-- Confirmed bookings reduce available seats, while cancelling a confirmed booking restores the seats.
-- Cancelled bookings remain in the database to preserve booking history but are excluded from confirmed ticket sales and revenue calculations.
-- User passwords are stored as hashed values rather than plain text.
-- All three tables contain `created_at` and `updated_at` timestamps. These timestamps are populated and maintained automatically.
-- CHECK constraints enforce valid user roles, booking statuses, ticket quantities, seat capacities, and ticket prices.
+- **ERD Diagram:** [View EventHive Database Diagram](https://drawsql.app/teams/md-monirul/diagrams/eventhive-database)
+- **Viva Video:** [Watch EventHive Viva Video](https://drive.google.com/drive/folders/1tUdOHtbQe5gNczOblbMWhRhyjO0wiYtp?usp=sharing)
 
 ---
 
-## Database Tables
+## Database Design
 
-### 1. Users
+The database consists of three related tables:
+
+1. **users** — Stores information about event organizers and attendees.
+2. **events** — Stores event details and organizer information.
+3. **bookings** — Stores ticket booking records and connects users with events.
+
+### 1. Users Table
 
 Stores account information for event organizers and attendees.
-
-**Attributes:**
 
 | Column | Description |
 |---|---|
@@ -44,15 +36,13 @@ Stores account information for event organizers and attendees.
 | `name` | User's full name |
 | `email` | Unique email address |
 | `password` | Hashed password |
-| `role` | `attendee` or `organizer`, default `attendee` |
+| `role` | `attendee` or `organizer`; defaults to `attendee` |
 | `created_at` | Record creation timestamp |
 | `updated_at` | Last modification timestamp |
 
-### 2. Events
+### 2. Events Table
 
 Stores information about events created by organizers.
-
-**Attributes:**
 
 | Column | Description |
 |---|---|
@@ -69,11 +59,9 @@ Stores information about events created by organizers.
 | `created_at` | Record creation timestamp |
 | `updated_at` | Last modification timestamp |
 
-### 3. Bookings
+### 3. Bookings Table
 
 Stores ticket reservations and connects users with events.
-
-**Attributes:**
 
 | Column | Description |
 |---|---|
@@ -82,7 +70,7 @@ Stores ticket reservations and connects users with events.
 | `attendee_id` | Foreign key referencing `users(id)` |
 | `tickets_booked` | Number of tickets; must be at least one |
 | `total_price` | Total booking amount preserved at booking time |
-| `status` | `confirmed` or `cancelled`, default `confirmed` |
+| `status` | `confirmed` or `cancelled`; defaults to `confirmed` |
 | `created_at` | Record creation timestamp |
 | `updated_at` | Last modification timestamp |
 
@@ -98,35 +86,49 @@ The database contains three one-to-many relationships:
 | Users → Bookings | 1:N | One user can make multiple bookings, while each booking belongs to one user. |
 | Events → Bookings | 1:N | One event can have multiple bookings, while each booking refers to one event. |
 
-The `bookings` table acts as the junction table between users and events, representing the many-to-many relationship between attendees and events. It also stores booking-specific information such as ticket quantity, total price, and booking status.
+The `bookings` table acts as a junction table between users and events, representing the many-to-many relationship between attendees and events.
+
+It also stores booking-specific information, such as ticket quantity, total price, and booking status.
 
 ---
 
-## Entity Relationship Diagram (ERD)
+## Design Considerations and Business Rules
 
-The ERD illustrates the database structure, including its entities, primary keys, foreign keys, and relationships.
-
-**View the EventHive ERD:**
-
-[EventHive Database Diagram — DrawSQL](https://drawsql.app/teams/md-monirul/diagrams/eventhive-database)
+- Users can have either an `organizer` or `attendee` role. The default role is `attendee`.
+- Both organizers and attendees can book events, but an organizer cannot book their own event.
+- Each event belongs to exactly one organizer.
+- A user can book the same event more than once. Duplicate user-event combinations are allowed.
+- Every event starts with all seats available.
+- The available seat count must remain between zero and the total capacity.
+- Confirmed bookings reduce available seats.
+- Cancelling a confirmed booking restores the available seats.
+- Cancelled bookings remain in the database to preserve booking history.
+- Only confirmed bookings are included in ticket sales and revenue calculations.
+- Each booking preserves the ticket price at the time of booking. Later event price changes do not affect existing booking records.
+- User passwords are stored as hashed values rather than plain text.
+- CHECK constraints validate user roles, booking statuses, ticket quantities, seat capacities, and ticket prices.
+- All three tables contain `created_at` and `updated_at` timestamps. Creation timestamps are populated automatically, and update timestamps are refreshed when records change.
 
 ---
 
 ## SQL Queries
 
-The `queries.sql` file contains four queries that address the required database operations.
+The `queries.sql` file contains four required PostgreSQL queries.
 
 ### Query 1: Booking History — INNER JOIN
 
 **Requirement:**
 
-Retrieve every booking with the attendee's name and the corresponding event details. Display both confirmed and cancelled bookings, ordered by booking ID in ascending order.
+Retrieve every booking with the attendee's name and corresponding event details. Include both confirmed and cancelled bookings and order the results by booking ID in ascending order.
 
-**Explanation:**
+**Implementation:**
 
-The `bookings` table is joined with `users` through `attendee_id` and with `events` through `event_id`, using `INNER JOIN`.
+Uses `INNER JOIN` to connect the `bookings` table with the `users` and `events` tables.
 
-The query retrieves the required booking, attendee, and event information without filtering out cancelled bookings. The results are ordered by booking ID in ascending order.
+**Key Concepts:**
+- `INNER JOIN`
+- Table relationships
+- `ORDER BY`
 
 ### Query 2: Events Without Bookings — NOT EXISTS
 
@@ -134,13 +136,16 @@ The query retrieves the required booking, attendee, and event information withou
 
 Find events that have never received any booking, regardless of booking status.
 
-**Explanation:**
+**Implementation:**
 
-A correlated subquery checks whether a matching record exists in the `bookings` table for each event.
+Uses a correlated subquery with `NOT EXISTS` to check whether a matching booking record exists for each event.
 
-`NOT EXISTS` returns only events for which no booking record is found. An event with only cancelled bookings is excluded because it still has booking history.
+An event with only cancelled bookings is also excluded because it still has booking history.
 
-The results are ordered by event ID in ascending order.
+**Key Concepts:**
+- `NOT EXISTS`
+- Correlated subquery
+- `ORDER BY`
 
 ### Query 3: Available Tech Events — WHERE
 
@@ -148,9 +153,9 @@ The results are ordered by event ID in ascending order.
 
 Retrieve technology events that have at least one available seat and are scheduled on or after February 1, 2027, at 9:00 AM Dhaka time.
 
-**Explanation:**
+**Implementation:**
 
-The query uses `WHERE` with `AND` to apply three conditions:
+Uses the `WHERE` clause with `AND` to apply three conditions:
 
 - The event category must be `tech`.
 - The event must have at least one available seat.
@@ -158,7 +163,11 @@ The query uses `WHERE` with `AND` to apply three conditions:
 
 The cutoff is inclusive, so events starting exactly at the specified date and time are also included.
 
-The results are ordered by event date in ascending order, followed by event ID.
+**Key Concepts:**
+- `WHERE`
+- `AND`
+- Timestamp comparison
+- `ORDER BY`
 
 ### Query 4: Ticket Sales and Revenue — GROUP BY and HAVING
 
@@ -166,23 +175,31 @@ The results are ordered by event date in ascending order, followed by event ID.
 
 Calculate the number of confirmed bookings, total tickets sold, and total revenue for each event that has more than two confirmed bookings.
 
-**Explanation:**
+**Implementation:**
 
-The query joins `events` and `bookings`. The `WHERE` clause excludes cancelled bookings before grouping.
+Uses `WHERE` to exclude cancelled bookings before grouping.
 
-`GROUP BY` groups records by event ID and title, ensuring that events with identical titles are calculated separately.
+`GROUP BY` groups booking records by event ID and title, ensuring that events with identical titles are calculated separately.
 
-`COUNT()` calculates the number of confirmed bookings, while `SUM()` calculates the total tickets sold and revenue.
+- `COUNT()` calculates the number of confirmed bookings.
+- `SUM()` calculates total tickets sold and revenue.
+- `HAVING` filters grouped results to include only events with more than two confirmed bookings.
 
-`HAVING` filters the grouped results to include only events with more than two confirmed bookings.
+Results are ordered by revenue in descending order, with event ID in ascending order to resolve ties.
 
-The results are ordered by revenue in descending order. Event ID in ascending order is used to resolve ties.
+**Key Concepts:**
+- `WHERE`
+- `GROUP BY`
+- `HAVING`
+- `COUNT()`
+- `SUM()`
+- `ORDER BY`
 
 ---
 
 ## Sample Data and Query Verification
 
-The database includes a sample dataset to test the required SQL queries.
+The required sample dataset was used to test the four SQL queries.
 
 | Table | Sample Records |
 |---|---:|
@@ -190,22 +207,30 @@ The database includes a sample dataset to test the required SQL queries.
 | Events | 7 |
 | Bookings | 15 |
 
-The sample records include both confirmed and cancelled bookings, events with no booking history, events with different seat availability, and events with identical titles.
+The sample dataset includes:
 
-The dataset is designed to verify the expected results of all four queries, including booking history, unbooked events, available tech events, and confirmed ticket sales and revenue.
+- Confirmed and cancelled bookings.
+- Events with no booking history.
+- Events with different seat availability.
+- Events with identical titles.
+- Bookings with historical ticket prices.
+
+The query results were checked against the expected outputs provided in the assignment instructions.
 
 ---
 
 ## Key Features
 
 - Three-table relational database structure.
-- Primary keys, foreign keys, unique constraints, and CHECK constraints.
-- Organizer and attendee roles with a default role.
-- Event capacity and available seat validation.
-- Booking and cancellation with seat availability management.
+- Primary keys and foreign keys.
+- Unique and CHECK constraints.
+- One-to-many and many-to-many relationships.
+- Organizer and attendee roles.
+- Automatic primary key generation.
+- Event capacity and seat availability management.
+- Booking and cancellation operations.
 - Historical booking price preservation.
-- Automatic creation and update timestamps.
-- Database triggers for relevant booking and seat management operations.
+- Creation and update timestamps.
 - PostgreSQL queries using `INNER JOIN`, `NOT EXISTS`, `WHERE`, `GROUP BY`, `HAVING`, `COUNT()`, and `SUM()`.
 
 ---
@@ -215,16 +240,14 @@ The dataset is designed to verify the expected results of all four queries, incl
 ```text
 EventHive/
 │
-├── eventhive_database.sql
 ├── queries.sql
 └── README.md
 ```
 
 | File | Description |
 |---|---|
-| `eventhive_database.sql` | Creates the database tables, constraints, triggers, and inserts sample records. |
 | `queries.sql` | Contains the four required PostgreSQL queries. |
-| `README.md` | Documents the database design, relationships, and query explanations. |
+| `README.md` | Documents the database design, ERD, table relationships, business rules, and query explanations. |
 
 ---
 
@@ -247,35 +270,32 @@ CREATE DATABASE eventhive;
 
 Connect to the newly created `eventhive` database using pgAdmin or your preferred PostgreSQL client.
 
-If you are using the PostgreSQL command-line interface (`psql`), you can connect with:
+If you are using the PostgreSQL command-line interface (`psql`), connect with:
 
 ```sql
 \c eventhive
 ```
 
-**Step 3: Create tables and insert sample data**
+**Step 3: Create the database structure**
 
-Execute `eventhive_database.sql`. This file creates the required tables, constraints, and triggers, and inserts the sample records.
+Use the [EventHive ERD](https://drawsql.app/teams/md-monirul/diagrams/eventhive-database) as the reference to create the required tables, columns, constraints, and relationships in PostgreSQL.
 
-**Step 4: Execute the required queries**
+**Step 4: Insert sample data**
 
-Run the four queries from `queries.sql` to retrieve the required results.
+Insert the sample users, events, and bookings provided in the assignment instructions into their respective tables.
 
-**Step 5: Verify the results**
+**Step 5: Execute the required queries**
+
+Run the four queries from the `queries.sql` file.
+
+**Step 6: Verify the results**
 
 Compare the query outputs with the expected results provided in the assignment instructions.
 
 ---
 
-## Viva Video
-
-**Submission Link:**  
-[#]
-
-Make sure the video is accessible to the evaluator and follows the assignment's viva submission instructions.
-
----
-
 ## Conclusion
 
-EventHive demonstrates the design and implementation of a relational database for an event management platform. Through structured tables, well-defined relationships, data integrity constraints, and practical SQL queries, the project covers the essential concepts of database design and data retrieval using PostgreSQL.
+EventHive demonstrates the design of a relational database for an event management platform.
+
+Through structured tables, well-defined relationships, data integrity constraints, sample records, and practical SQL queries, this project covers essential database design and data retrieval concepts using PostgreSQL.
